@@ -97,6 +97,20 @@ function tick(){
 tick(); setInterval(tick, 1000);
 // 하루 한 번(새벽 4시) 새로고침 — 수정한 시간표가 TV에 자동 반영되도록
 setInterval(() => { const n = new Date(); if (n.getHours()===4 && n.getMinutes()===0 && n.getSeconds()<2) location.reload(); }, 1000);
+// 화면보호기·절전으로 안 넘어가게 화면 켜둠 유지 (TV 브라우저·PC 크롬/엣지)
+(function keepAwake(){
+  let lock = null;
+  async function req(){
+    try { if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+      lock = await navigator.wakeLock.request('screen');
+      lock.addEventListener('release', () => { lock = null; });
+    } } catch (e) {}
+  }
+  req();
+  document.addEventListener('visibilitychange', () => { if (!lock) req(); });
+  ['click','touchstart','keydown'].forEach(ev => document.addEventListener(ev, () => { if (!lock) req(); }));
+  setInterval(() => { if (!lock) req(); }, 60000);
+})();
 </script>
 </body>
 </html>
